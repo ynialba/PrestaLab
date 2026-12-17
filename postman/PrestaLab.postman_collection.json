@@ -1,0 +1,369 @@
+{
+  "info": {
+    "_postman_id": "d978cfca-82a4-4c91-9a9d-cd82e5ee4127",
+    "name": "PrestaLab - matriz de pruebas API",
+    "description": "Matriz 1a-13. Define adminUsername, adminPassword, usuario1Username, usuario1Password, usuario2Username y usuario2Password en un entorno local de Postman. Los scripts guardan tokens solo durante la ejecución y los eliminan al final. El último request devuelve el préstamo auxiliar de usuario2.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.info.requestName === '1a - Credenciales válidas admin') {",
+          "  const runId = Date.now().toString() + Math.floor(Math.random() * 1000).toString();",
+          "  pm.collectionVariables.set('runId', runId);",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const name = pm.info.requestName;",
+          "const expected = {",
+          "  '1a - Credenciales válidas admin': 200,",
+          "  '1b - Credenciales inválidas': 401,",
+          "  '2 - Renovar access': 200,",
+          "  'Preparación - Token usuario1': 200,",
+          "  'Preparación - Token usuario2': 200,",
+          "  '3 - Sin autenticación': 401,",
+          "  '4 - Usuario común intenta administrar': 403,",
+          "  '5a - Crear categoría': 201,",
+          "  '5b - Crear equipo': 201,",
+          "  '6 - Código repetido': 400,",
+          "  'Preparación - Crear equipo inactivo': 201,",
+          "  'Preparación - Crear equipo ajeno': 201,",
+          "  '7 - Préstamo disponible sin solicitante': 201,",
+          "  '8 - Segundo préstamo del mismo equipo': 400,",
+          "  '9a - Marcar equipo inactivo': 200,",
+          "  '9b - Prestar equipo inactivo': 400,",
+          "  'Preparación - Préstamo de usuario2': 201,",
+          "  '10 - Consultar préstamo ajeno': 403,",
+          "  '11a - Devolución válida': 200,",
+          "  '11b - Equipo disponible tras devolución': 200,",
+          "  '12 - Segunda devolución': 400,",
+          "  '13a - Eliminar equipo con historial': 409,",
+          "  '13b - Equipo conservado tras 409': 200,",
+          "  '13c - Préstamo conservado tras 409': 200,",
+          "  'Limpieza - Devolver préstamo auxiliar de usuario2': 200",
+          "};",
+          "pm.test('Estado HTTP esperado: ' + expected[name], function () {",
+          "  pm.expect(expected[name], 'Request sin estado esperado configurado').to.not.equal(undefined);",
+          "  pm.response.to.have.status(expected[name]);",
+          "});",
+          "const data = pm.response.json();",
+          "if (name === '1b - Credenciales inválidas') pm.test('La respuesta incluye detalle JSON', function () { pm.expect(data).to.have.property('detail'); });",
+          "if (name === '9b - Prestar equipo inactivo') pm.test('El error identifica el equipo inactivo', function () { pm.expect(JSON.stringify(data).toLowerCase()).to.include('inactivo'); });",
+          "if (name === '10 - Consultar préstamo ajeno') pm.test('El propietario ajeno recibe 403', function () { pm.response.to.have.status(403); });",
+          "if (name === '1a - Credenciales válidas admin') {",
+          "  pm.test('La respuesta contiene access y refresh', function () {",
+          "    pm.expect(data).to.have.property('access');",
+          "    pm.expect(data).to.have.property('refresh');",
+          "  });",
+          "  pm.collectionVariables.set('adminAccess', data.access);",
+          "  pm.collectionVariables.set('adminRefresh', data.refresh);",
+          "}",
+          "if (name === '2 - Renovar access') pm.collectionVariables.set('adminAccess', data.access);",
+          "if (name === 'Preparación - Token usuario1') pm.collectionVariables.set('usuario1Access', data.access);",
+          "if (name === 'Preparación - Token usuario2') pm.collectionVariables.set('usuario2Access', data.access);",
+          "if (name === '5a - Crear categoría') pm.collectionVariables.set('categoriaId', data.id);",
+          "if (name === '5b - Crear equipo') pm.collectionVariables.set('equipoId', data.id);",
+          "if (name === 'Preparación - Crear equipo inactivo') pm.collectionVariables.set('equipoInactivoId', data.id);",
+          "if (name === 'Preparación - Crear equipo ajeno') pm.collectionVariables.set('equipoAjenoId', data.id);",
+          "if (name === '7 - Préstamo disponible sin solicitante') {",
+          "  pm.collectionVariables.set('prestamoUsuario1Id', data.id);",
+          "  pm.test('La API asignó solicitante y no se envió en el body', function () {",
+          "    pm.expect(data).to.have.property('solicitante');",
+          "    pm.expect(pm.request.body.raw).to.not.include('solicitante');",
+          "  });",
+          "}",
+          "if (name === 'Preparación - Préstamo de usuario2') pm.collectionVariables.set('prestamoUsuario2Id', data.id);",
+          "if (name === '11a - Devolución válida') {",
+          "  pm.test('fecha_devolucion fue asignada', function () { pm.expect(data.fecha_devolucion).to.not.equal(null); });",
+          "}",
+          "if (name === '11b - Equipo disponible tras devolución') {",
+          "  pm.test('El equipo vuelve a estar disponible', function () { pm.expect(data.disponible).to.equal(true); });",
+          "}",
+          "if (name === '13b - Equipo conservado tras 409') {",
+          "  pm.test('El equipo sigue existiendo', function () { pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('equipoId'))); });",
+          "}",
+          "if (name === '13c - Préstamo conservado tras 409') {",
+          "  pm.test('El historial sigue existiendo', function () { pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('prestamoUsuario1Id'))); });",
+          "}",
+          "if (name === 'Limpieza - Devolver préstamo auxiliar de usuario2') {",
+          "  ['adminAccess', 'adminRefresh', 'usuario1Access', 'usuario2Access'].forEach(function (key) { pm.collectionVariables.unset(key); });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "adminAccess", "value": "" },
+    { "key": "adminRefresh", "value": "" },
+    { "key": "usuario1Access", "value": "" },
+    { "key": "usuario2Access", "value": "" },
+    { "key": "categoriaId", "value": "" },
+    { "key": "equipoId", "value": "" },
+    { "key": "equipoInactivoId", "value": "" },
+    { "key": "equipoAjenoId", "value": "" },
+    { "key": "prestamoUsuario1Id", "value": "" },
+    { "key": "prestamoUsuario2Id", "value": "" },
+    { "key": "runId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1a - Credenciales válidas admin",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/token/" }
+      }
+    },
+    {
+      "name": "1b - Credenciales inválidas",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"incorrecta-solo-prueba\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/token/" }
+      }
+    },
+    {
+      "name": "2 - Renovar access",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"refresh\": \"{{adminRefresh}}\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/token/refresh/" }
+      }
+    },
+    {
+      "name": "Preparación - Token usuario1",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{usuario1Username}}\",\n  \"password\": \"{{usuario1Password}}\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/token/" }
+      }
+    },
+    {
+      "name": "Preparación - Token usuario2",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{usuario2Username}}\",\n  \"password\": \"{{usuario2Password}}\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/token/" }
+      }
+    },
+    {
+      "name": "3 - Sin autenticación",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "noauth" },
+        "url": { "raw": "{{baseUrl}}/api/equipos/" }
+      }
+    },
+    {
+      "name": "4 - Usuario común intenta administrar",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{usuario1Access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"codigo\": \"PM-{{runId}}-A\",\n  \"nombre\": \"Equipo matriz A\",\n  \"categoria\": 1,\n  \"descripcion\": \"\",\n  \"activo\": true\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/equipos/" }
+      }
+    },
+    {
+      "name": "5a - Crear categoría",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminAccess}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Matriz Postman {{runId}}\",\n  \"descripcion\": \"Categoría de pruebas API\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/categorias/" }
+      }
+    },
+    {
+      "name": "5b - Crear equipo",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminAccess}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"codigo\": \"PM-{{runId}}-A\",\n  \"nombre\": \"Equipo matriz A\",\n  \"categoria\": {{categoriaId}},\n  \"descripcion\": \"\",\n  \"activo\": true\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/equipos/" }
+      }
+    },
+    {
+      "name": "6 - Código repetido",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminAccess}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"codigo\": \"PM-{{runId}}-A\",\n  \"nombre\": \"Equipo matriz A\",\n  \"categoria\": {{categoriaId}},\n  \"descripcion\": \"\",\n  \"activo\": true\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/equipos/" }
+      }
+    },
+    {
+      "name": "Preparación - Crear equipo inactivo",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminAccess}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"codigo\": \"PM-{{runId}}-B\",\n  \"nombre\": \"Equipo matriz inactivo\",\n  \"categoria\": {{categoriaId}},\n  \"descripcion\": \"\",\n  \"activo\": true\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/equipos/" }
+      }
+    },
+    {
+      "name": "Preparación - Crear equipo ajeno",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminAccess}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"codigo\": \"PM-{{runId}}-C\",\n  \"nombre\": \"Equipo para usuario2\",\n  \"categoria\": {{categoriaId}},\n  \"descripcion\": \"\",\n  \"activo\": true\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/equipos/" }
+      }
+    },
+    {
+      "name": "7 - Préstamo disponible sin solicitante",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{usuario1Access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"equipo\": {{equipoId}},\n  \"observacion\": \"Matriz usuario1\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/prestamos/" }
+      }
+    },
+    {
+      "name": "8 - Segundo préstamo del mismo equipo",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{usuario2Access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"equipo\": {{equipoId}},\n  \"observacion\": \"Debe ser rechazado\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/prestamos/" }
+      }
+    },
+    {
+      "name": "9a - Marcar equipo inactivo",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminAccess}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"activo\": false\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/equipos/{{equipoInactivoId}}/" }
+      }
+    },
+    {
+      "name": "9b - Prestar equipo inactivo",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{usuario2Access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"equipo\": {{equipoInactivoId}},\n  \"observacion\": \"Debe ser rechazado\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/prestamos/" }
+      }
+    },
+    {
+      "name": "Preparación - Préstamo de usuario2",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{usuario2Access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"equipo\": {{equipoAjenoId}},\n  \"observacion\": \"Preparación de préstamo ajeno\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/prestamos/" }
+      }
+    },
+    {
+      "name": "10 - Consultar préstamo ajeno",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{usuario1Access}}" }],
+        "url": { "raw": "{{baseUrl}}/api/prestamos/{{prestamoUsuario2Id}}/" }
+      }
+    },
+    {
+      "name": "11a - Devolución válida",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{usuario1Access}}" }],
+        "url": { "raw": "{{baseUrl}}/api/prestamos/{{prestamoUsuario1Id}}/devolver/" }
+      }
+    },
+    {
+      "name": "11b - Equipo disponible tras devolución",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminAccess}}" }],
+        "url": { "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/" }
+      }
+    },
+    {
+      "name": "12 - Segunda devolución",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{usuario1Access}}" }],
+        "url": { "raw": "{{baseUrl}}/api/prestamos/{{prestamoUsuario1Id}}/devolver/" }
+      }
+    },
+    {
+      "name": "13a - Eliminar equipo con historial",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminAccess}}" }],
+        "url": { "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/" }
+      }
+    },
+    {
+      "name": "13b - Equipo conservado tras 409",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminAccess}}" }],
+        "url": { "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/" }
+      }
+    },
+    {
+      "name": "13c - Préstamo conservado tras 409",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminAccess}}" }],
+        "url": { "raw": "{{baseUrl}}/api/prestamos/{{prestamoUsuario1Id}}/" }
+      }
+    },
+    {
+      "name": "Limpieza - Devolver préstamo auxiliar de usuario2",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{usuario2Access}}" }],
+        "url": { "raw": "{{baseUrl}}/api/prestamos/{{prestamoUsuario2Id}}/devolver/" }
+      }
+    }
+  ]
+}

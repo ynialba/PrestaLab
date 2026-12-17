@@ -1,0 +1,237 @@
+{
+  "base_url": "http://127.0.0.1:8000",
+  "collection": "PrestaLab - matriz de pruebas API",
+  "run_id": "a8435ce75c",
+  "secrets_policy": "Las contraseñas y tokens se omitieron o redactaron.",
+  "result": "PASS",
+  "scenarios": [
+    {
+      "id": "1a",
+      "situation": "Credenciales válidas",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/token/", "authentication": "ninguna", "data": { "username": "admin", "password": "[REDACTADA]" } },
+          "expected_status": 200,
+          "status": 200,
+          "response": { "access": "[REDACTADO]", "refresh": "[REDACTADO]" }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "1b",
+      "situation": "Credenciales inválidas",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/token/", "authentication": "ninguna", "data": { "username": "admin", "password": "[INCORRECTA DE PRUEBA]" } },
+          "expected_status": 401,
+          "status": 401,
+          "response": { "detail": "La combinación de credenciales no tiene una cuenta activa" }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "2",
+      "situation": "Renovación",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/token/refresh/", "authentication": "ninguna", "data": { "refresh": "[REDACTADO]" } },
+          "expected_status": 200,
+          "status": 200,
+          "response": { "access": "[REDACTADO]" }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "3",
+      "situation": "Sin autenticación",
+      "requests": [
+        {
+          "request": { "method": "GET", "path": "/api/equipos/", "authentication": "ninguna", "data": null },
+          "expected_status": 401,
+          "status": 401,
+          "response": { "detail": "Las credenciales de autenticación no se proveyeron." }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "4",
+      "situation": "Usuario común intenta administrar",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/equipos/", "authentication": "Bearer [REDACTADO]", "data": { "codigo": "MAT-A8435CE75CA", "nombre": "Equipo matriz A", "categoria": 1, "descripcion": "", "activo": true } },
+          "expected_status": 403,
+          "status": 403,
+          "response": { "detail": "Usted no tiene permiso para realizar esta acción." }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "5a",
+      "situation": "Crear categoría válida",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/categorias/", "authentication": "Bearer [REDACTADO]", "data": { "nombre": "Matriz-a8435ce75c", "descripcion": "Categoría temporal para matriz" } },
+          "expected_status": 201,
+          "status": 201,
+          "response": { "id": 3, "nombre": "Matriz-a8435ce75c", "descripcion": "Categoría temporal para matriz" }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "5b",
+      "situation": "Crear equipo válido",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/equipos/", "authentication": "Bearer [REDACTADO]", "data": { "codigo": "MAT-A8435CE75CA", "nombre": "Equipo matriz A", "categoria": 3, "descripcion": "", "activo": true } },
+          "expected_status": 201,
+          "status": 201,
+          "response": { "id": 3, "codigo": "MAT-A8435CE75CA", "nombre": "Equipo matriz A", "categoria": 3, "descripcion": "", "activo": true, "disponible": true }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "6",
+      "situation": "Código repetido",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/equipos/", "authentication": "Bearer [REDACTADO]", "data": { "codigo": "MAT-A8435CE75CA", "nombre": "Equipo matriz A", "categoria": 3, "descripcion": "", "activo": true } },
+          "expected_status": 400,
+          "status": 400,
+          "response": { "codigo": ["Ya existe equipo con este codigo."] }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "7",
+      "situation": "Préstamo disponible, solicitante asignado desde autenticación",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/prestamos/", "authentication": "Bearer [REDACTADO] (usuario1)", "data": { "equipo": 3, "observacion": "Matriz usuario1" } },
+          "expected_status": 201,
+          "status": 201,
+          "response": { "id": 2, "equipo": 3, "solicitante": 3, "fecha_prestamo": "2026-12-17T15:38:32.460942-03:00", "fecha_devolucion": null, "observacion": "Matriz usuario1" }
+        }
+      ],
+      "verification": "El body no incluyó solicitante; la respuesta lo asignó a usuario1 (id 3).",
+      "result": "PASS"
+    },
+    {
+      "id": "8",
+      "situation": "Segundo préstamo del mismo equipo",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/prestamos/", "authentication": "Bearer [REDACTADO] (usuario2)", "data": { "equipo": 3, "observacion": "Debe ser rechazado" } },
+          "expected_status": 400,
+          "status": 400,
+          "response": { "equipo": ["El equipo seleccionado ya tiene un préstamo vigente."] }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "9",
+      "situation": "Equipo inactivo no admite préstamo",
+      "requests": [
+        {
+          "request": { "method": "PATCH", "path": "/api/equipos/4/", "authentication": "Bearer [REDACTADO] (admin)", "data": { "activo": false } },
+          "expected_status": 200,
+          "status": 200,
+          "response": { "id": 4, "codigo": "MAT-A8435CE75CB", "nombre": "Equipo matriz inactivo", "categoria": 3, "descripcion": "", "activo": false, "disponible": false }
+        },
+        {
+          "request": { "method": "POST", "path": "/api/prestamos/", "authentication": "Bearer [REDACTADO] (usuario2)", "data": { "equipo": 4, "observacion": "Debe ser rechazado" } },
+          "expected_status": 400,
+          "status": 400,
+          "response": { "equipo": ["El equipo seleccionado está inactivo y no puede prestarse."] }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "10",
+      "situation": "Consultar préstamo ajeno",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/prestamos/", "authentication": "Bearer [REDACTADO] (usuario2)", "data": { "equipo": 5, "observacion": "Preparación de préstamo ajeno" }, "note": "Solicitud de preparación para obtener un préstamo propietario de usuario2." },
+          "expected_status": 201,
+          "status": 201,
+          "response": { "id": 3, "equipo": 5, "solicitante": 4, "fecha_prestamo": "2026-12-17T15:38:32.573341-03:00", "fecha_devolucion": null, "observacion": "Preparación de préstamo ajeno" }
+        },
+        {
+          "request": { "method": "GET", "path": "/api/prestamos/3/", "authentication": "Bearer [REDACTADO] (usuario1)", "data": null },
+          "expected_status": 403,
+          "status": 403,
+          "response": { "detail": "No tienes permiso para acceder a este préstamo." }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "11",
+      "situation": "Devolución válida y equipo disponible",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/prestamos/2/devolver/", "authentication": "Bearer [REDACTADO] (usuario1)", "data": null },
+          "expected_status": 200,
+          "status": 200,
+          "response": { "id": 2, "equipo": 3, "solicitante": 3, "fecha_prestamo": "2026-12-17T15:38:32.460942-03:00", "fecha_devolucion": "2026-12-17T15:38:32.630694-03:00", "observacion": "Matriz usuario1" }
+        },
+        {
+          "request": { "method": "GET", "path": "/api/equipos/3/", "authentication": "Bearer [REDACTADO] (admin)", "data": null },
+          "expected_status": 200,
+          "status": 200,
+          "response": { "id": 3, "codigo": "MAT-A8435CE75CA", "nombre": "Equipo matriz A", "categoria": 3, "descripcion": "", "activo": true, "disponible": true }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "12",
+      "situation": "Segunda devolución",
+      "requests": [
+        {
+          "request": { "method": "POST", "path": "/api/prestamos/2/devolver/", "authentication": "Bearer [REDACTADO] (usuario1)", "data": null },
+          "expected_status": 400,
+          "status": 400,
+          "response": { "detalle": "Este préstamo ya fue devuelto." }
+        }
+      ],
+      "result": "PASS"
+    },
+    {
+      "id": "13",
+      "situation": "Eliminar equipo con historial",
+      "requests": [
+        {
+          "request": { "method": "DELETE", "path": "/api/equipos/3/", "authentication": "Bearer [REDACTADO] (admin)", "data": null },
+          "expected_status": 409,
+          "status": 409,
+          "response": { "detalle": "El equipo tiene préstamos registrados; márcalo como inactivo para conservar el historial." }
+        },
+        {
+          "request": { "method": "GET", "path": "/api/equipos/3/", "authentication": "Bearer [REDACTADO] (admin)", "data": null },
+          "expected_status": 200,
+          "status": 200,
+          "response": { "id": 3, "codigo": "MAT-A8435CE75CA", "nombre": "Equipo matriz A", "categoria": 3, "descripcion": "", "activo": true, "disponible": true }
+        },
+        {
+          "request": { "method": "GET", "path": "/api/prestamos/2/", "authentication": "Bearer [REDACTADO] (admin)", "data": null },
+          "expected_status": 200,
+          "status": 200,
+          "response": { "id": 2, "equipo": 3, "solicitante": 3, "fecha_prestamo": "2026-12-17T15:38:32.460942-03:00", "fecha_devolucion": "2026-12-17T15:38:32.630694-03:00", "observacion": "Matriz usuario1" }
+        }
+      ],
+      "verification": "El 409 no borró el equipo ni el préstamo asociado.",
+      "result": "PASS"
+    }
+  ],
+  "cleanup": "Los registros temporales de esta ejecución fueron borrados directamente de la base local después de comprobar el caso 13."
+}
